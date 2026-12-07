@@ -393,6 +393,20 @@ export class UIController {
       this.el.alertBanner.classList.add('hidden');
     }
 
+    const hasValve = wn.valves.length > 0;
+    const hasTt = game.turntables.length > 0;
+    this.el.ctxMechanismsGroup.classList.toggle('hidden', !hasValve && !hasTt);
+    this.el.btnToggleValve.classList.toggle('hidden', !hasValve);
+    this.el.btnRotateTurntable.classList.toggle('hidden', !hasTt);
+    if (hasValve) {
+      const v = wn.valves[0];
+      this.el.btnToggleValve.textContent = `${v.name}: ${v.isOpen ? 'OPEN' : 'CLOSED'} [V]`;
+    }
+    if (hasTt) {
+      const tt = game.turntables[0];
+      this.el.btnRotateTurntable.textContent = `Turntable: ${tt.getCurrentOrientation().label.split(' ')[0]} [T]`;
+    }
+
     const node = game.getSelectedNode();
     if (!node) {
       this.el.dockEmptyHint.classList.remove('hidden');
@@ -448,20 +462,6 @@ export class UIController {
       this.el.ctxChargeOrb.textContent = isSolar ? '+' : '−';
       this.el.ctxChargeOrb.className = `orb-dot${isSolar ? '' : ' lunar'}`;
       this.el.ctxChargeText.textContent = isSolar ? 'Solar (+)' : 'Lunar (−)';
-    }
-
-    const hasValve = wn.valves.length > 0;
-    const hasTt = game.turntables.length > 0;
-    this.el.ctxMechanismsGroup.classList.toggle('hidden', !hasValve && !hasTt);
-    this.el.btnToggleValve.classList.toggle('hidden', !hasValve);
-    this.el.btnRotateTurntable.classList.toggle('hidden', !hasTt);
-    if (hasValve) {
-      const v = wn.valves[0];
-      this.el.btnToggleValve.textContent = `${v.name}: ${v.isOpen ? 'OPEN' : 'CLOSED'} [V]`;
-    }
-    if (hasTt) {
-      const tt = game.turntables[0];
-      this.el.btnRotateTurntable.textContent = `Turntable: ${tt.getCurrentOrientation().label.split(' ')[0]} [T]`;
     }
   }
 }
