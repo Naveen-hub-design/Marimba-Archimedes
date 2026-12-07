@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Marimba Archimedes — Fantasy Mechanical Puzzle</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app-shell">
+    <!-- TOP HUD -->
+    <header id="top-hud" class="top-hud hidden">
+      <div class="hud-left">
+        <div class="brand-chip">
+          <span class="brand-icon">⚙</span>
+          <span class="brand-title">MARIMBA ARCHIMEDES</span>
+        </div>
+        <div class="level-chip">
+          <span id="hud-level-num" class="level-num">LVL 1</span>
+          <span id="hud-level-title" class="level-name">The First Resonance</span>
+        </div>
+      </div>
+
+      <div class="hud-center">
+        <div class="meter-pill" title="Water Delivered / Total Required">
+          <span class="meter-label">💧 WATER</span>
+          <div class="meter-track">
+            <div id="hud-cistern-fill" class="meter-fill water-fill" style="width: 0%"></div>
+          </div>
+          <span id="hud-parcel-count" class="meter-val">0 / 3</span>
+        </div>
+
+        <div class="meter-pill" title="Hydraulic Pump Energy">
+          <span class="meter-label">⚡ ENERGY</span>
+          <div class="meter-track">
+            <div id="hud-energy-fill" class="meter-fill energy-fill" style="width: 100%"></div>
+          </div>
+          <span id="hud-energy-text" class="meter-val">100%</span>
+        </div>
+
+        <div class="meter-pill" title="Network Stability">
+          <span class="meter-label">🛡 STABILITY</span>
+          <div class="meter-track">
+            <div id="hud-stability-fill" class="meter-fill stability-fill" style="width: 100%"></div>
+          </div>
+          <span id="hud-stability-text" class="meter-val">100%</span>
+        </div>
+
+        <div id="hud-dampener-strip" class="dampener-pill hidden" title="Off-Beat Acoustic Dampener Rhythm">
+          <span class="meter-label">🔔 BEAT</span>
+          <div class="beat-dots">
+            <span class="beat-dot" data-beat="0">1</span>
+            <span class="beat-dot offbeat" data-beat="1">2·α</span>
+            <span class="beat-dot" data-beat="2">3</span>
+            <span class="beat-dot offbeat" data-beat="3">4·β</span>
+          </div>
+          <span id="hud-dampener-state" class="damp-tag">SAFE</span>
+        </div>
+      </div>
+
+      <div class="hud-right">
+        <div class="sound-pill">
+          <button id="btn-mute" class="icon-btn" title="Mute / Unmute (M)" aria-label="Toggle Mute">🔊</button>
+          <input id="slider-volume" type="range" min="0" max="100" value="65" title="Volume" aria-label="Volume" />
+        </div>
+        <button id="btn-restart" class="top-btn" title="Restart Level (R)">↻ Restart</button>
+        <button id="btn-pause" class="top-btn" title="Pause (ESC)">❚❚ Pause</button>
+      </div>
+    </header>
+
+    <!-- LARGE CENTRAL ARENA -->
+    <main id="arena-stage">
+      <div id="canvas-frame">
+        <canvas id="game-canvas" width="1200" height="600"></canvas>
+
+        <div id="tutorial-banner" class="floating-pill tutorial-pill hidden">
+          <span id="tutorial-step-tag" class="step-badge">STEP 1</span>
+          <span id="tutorial-text">Select the first screw-pump to begin.</span>
+        </div>
+
+        <div id="alert-banner" class="floating-pill alert-pill hidden">
+          <span class="alert-icon">⚠</span>
+          <span id="alert-text">Alert message</span>
+        </div>
+      </div>
+    </main>
+
+    <!-- BOTTOM CONTEXTUAL BAR -->
+    <footer id="bottom-dock" class="bottom-dock hidden">
+      <div class="dock-objective">
+        <div class="dock-label">OBJECTIVE</div>
+        <div id="dock-objective-text" class="dock-obj-text">Deliver 3 water parcels to the Upper Cistern.</div>
+      </div>
+
+      <div id="dock-empty-hint" class="dock-empty-hint">
+        Click any <strong>Archimedes Node</strong> to select it, or <strong>drag</strong> nodes along glowing bronze rails.
+      </div>
+
+      <div id="dock-context" class="dock-context hidden">
+        <div class="ctx-identity">
+          <div class="ctx-name-row">
+            <span id="ctx-node-name" class="ctx-name">Cantor I</span>
+            <span id="ctx-node-rails" class="ctx-rail-tag">Lower Rail</span>
+          </div>
+          <div id="ctx-status-hint" class="ctx-status">Rotate to 315° NE</div>
+        </div>
+
+        <div class="ctx-divider"></div>
+
+        <div class="ctx-control-group">
+          <span class="ctx-sub-label">ROTATE (<span id="ctx-angle-text">180° W</span>)</span>
+          <div class="btn-pair">
+            <button id="btn-rot-ccw" class="dock-btn" title="Rotate Counter-Clockwise (Q)">↺ Q</button>
+            <button id="btn-rot-cw" class="dock-btn" title="Rotate Clockwise (E)">↻ E</button>
+          </div>
+        </div>
+
+        <div class="ctx-control-group">
+          <span class="ctx-sub-label">SCREW-PUMP</span>
+          <button id="btn-toggle-pump" class="pump-action-btn" title="Activate / Pause Pump (Space)">
+            ▶ ACTIVATE (SPACE)
+          </button>
+        </div>
+
+        <div id="ctx-tuning-group" class="ctx-control-group">
+          <span class="ctx-sub-label">PITCH <span id="ctx-pitch-req" class="req-badge"></span></span>
+          <div class="pitch-strip">
+            <button class="pitch-chip" data-pitch="C">C</button>
+            <button class="pitch-chip" data-pitch="E">E</button>
+            <button class="pitch-chip" data-pitch="G">G</button>
+            <button class="pitch-chip" data-pitch="B">B</button>
+          </div>
+        </div>
+
+        <div id="ctx-charge-group" class="ctx-control-group">
+          <span class="ctx-sub-label">CHARGE <span id="ctx-charge-req" class="req-badge"></span></span>
+          <button id="btn-toggle-charge" class="charge-chip" title="Flip Polarity Charge (C)">
+            <span id="ctx-charge-orb" class="orb-dot">+</span>
+            <span id="ctx-charge-text">Solar (+)</span>
+          </button>
+        </div>
+
+        <div id="ctx-mechanisms-group" class="ctx-control-group hidden">
+          <span class="ctx-sub-label">NETWORK DEVICES</span>
+          <div class="btn-pair">
+            <button id="btn-toggle-valve" class="dock-btn hidden" title="Toggle Water Valve (V)">Valve [V]</button>
+            <button id="btn-rotate-turntable" class="dock-btn hidden" title="Rotate Rail Turntable (T)">Turntable [T]</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="dock-shortcuts">
+        <div class="dock-label">SHORTCUTS</div>
+        <div class="shortcut-lines">
+          <span><strong>Drag/WASD</strong>: Move · <strong>Q/E</strong>: Rotate</span>
+          <span><strong>Space</strong>: Pump · <strong>Z/X</strong>: Pitch · <strong>C</strong>: Charge · <strong>V/T</strong>: Devices</span>
+        </div>
+      </div>
+    </footer>
+
+    <!-- OVERLAY SCREENS -->
+    <div id="screen-overlay" class="screen-overlay">
+      <!-- MAIN MENU -->
+      <section id="screen-main-menu" class="modal-panel menu-panel">
+        <div class="crest">⚙ ♪ 💧</div>
+        <h1 class="hero-title">MARIMBA ARCHIMEDES</h1>
+        <p class="hero-sub">Five-Chapter Mechanical &amp; Musical Puzzle Adventure</p>
+        <p class="hero-copy">
+          Command bronze Archimedes screw-pumps across five resonant amphitheaters.
+          Drag nodes along rails, tune marimba pitches, balance opposing charges, operate valves and turntables, and fill the Grand Celestial Cistern.
+        </p>
+        <div class="modal-actions">
+          <button id="btn-menu-play" class="btn-gold">▶ PLAY CAMPAIGN</button>
+          <button id="btn-menu-levels" class="btn-navy">SELECT LEVEL (5)</button>
+        </div>
+        <div class="modal-footer">
+          <button id="btn-menu-mute" class="btn-ghost">🔊 Sound: ON</button>
+        </div>
+      </section>
+
+      <!-- FIVE-LEVEL SELECTION -->
+      <section id="screen-level-select" class="modal-panel levels-panel wide-panel hidden">
+        <h2 class="modal-heading">AMPHITHEATER CAMPAIGN</h2>
+        <p class="modal-desc">Complete each amphitheater to unlock the next chapter.</p>
+        <div id="level-grid" class="five-level-grid"></div>
+        <div class="modal-actions">
+          <button id="btn-levels-back" class="btn-navy">← MAIN MENU</button>
+        </div>
+      </section>
+
+      <!-- PAUSED -->
+      <section id="screen-paused" class="modal-panel compact-panel hidden">
+        <h2 class="modal-heading">AMPHITHEATER PAUSED</h2>
+        <p class="modal-desc">Plan your next rail maneuver or dampener window.</p>
+        <div class="modal-actions stack">
+          <button id="btn-resume" class="btn-gold">▶ RESUME (ESC)</button>
+          <button id="btn-pause-restart" class="btn-navy">↻ RESTART LEVEL (R)</button>
+          <button id="btn-pause-levels" class="btn-navy">LEVEL SELECT</button>
+          <button id="btn-pause-menu" class="btn-ghost">MAIN MENU</button>
+        </div>
+      </section>
+
+      <!-- LEVEL COMPLETE -->
+      <section id="screen-level-complete" class="modal-panel compact-panel gold-border hidden">
+        <div class="crest">✨ 🏺 ✨</div>
+        <h2 id="complete-heading" class="modal-heading">CISTERN RESTORED!</h2>
+        <p id="complete-desc" class="modal-desc">Pure resonance fills the amphitheater.</p>
+        <div id="complete-stats" class="stats-card"></div>
+        <div class="modal-actions stack">
+          <button id="btn-next-level" class="btn-gold">NEXT AMPHITHEATER ▶</button>
+          <button id="btn-complete-replay" class="btn-navy">↻ REPLAY LEVEL</button>
+          <button id="btn-complete-levels" class="btn-ghost">LEVEL SELECT</button>
+        </div>
+      </section>
+
+      <!-- GAME OVER -->
+      <section id="screen-game-over" class="modal-panel compact-panel danger-border hidden">
+        <div class="crest">⚡ 💧 ⚡</div>
+        <h2 class="modal-heading">NETWORK DESTABILIZED</h2>
+        <p id="gameover-reason" class="modal-desc danger-copy">Stability dropped to 0%.</p>
+        <div class="recovery-tip">Tip: Align spouts before pumping, keep identical charges off shared rails, and pause pumps before dampeners strike.</div>
+        <div class="modal-actions stack">
+          <button id="btn-gameover-restart" class="btn-gold">↻ RESTART LEVEL (R)</button>
+          <button id="btn-gameover-levels" class="btn-navy">LEVEL SELECT</button>
+        </div>
+      </section>
+
+      <!-- CAMPAIGN COMPLETE -->
+      <section id="screen-campaign-complete" class="modal-panel levels-panel gold-border hidden">
+        <div class="crest">👑 🎶 🏆</div>
+        <h2 class="modal-heading">CAMPAIGN COMPLETED — GRAND CELESTIAL HARMONY</h2>
+        <p class="modal-desc">You mastered every amphitheater and filled the Grand Celestial Cistern!</p>
+        <div id="campaign-stats" class="stats-card"></div>
+        <div id="campaign-levels-summary" class="campaign-summary-grid"></div>
+        <div class="modal-actions">
+          <button id="btn-campaign-replay" class="btn-gold">↻ REPLAY LEVEL 5</button>
+          <button id="btn-campaign-levels" class="btn-navy">LEVEL SELECT</button>
+          <button id="btn-campaign-menu" class="btn-ghost">MAIN MENU</button>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>

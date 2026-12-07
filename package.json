@@ -1,0 +1,9 @@
+{
+  "name": "marimba-archimedes",
+  "version": "2.0.0",
+  "description": "Marimba Archimedes - Five-level fantasy mechanical percussion puzzle game",
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/verify_game.js"
+  }
+}
