@@ -23,6 +23,7 @@ export class InputHandler {
     this.onPointerUp = this.onPointerUp.bind(this);
     this.onPointerCancel = this.onPointerCancel.bind(this);
     this.onPointerLeave = this.onPointerLeave.bind(this);
+    this.onWindowBlur = this.onWindowBlur.bind(this);
   }
 
   attach() {
@@ -32,6 +33,7 @@ export class InputHandler {
     window.addEventListener('pointerup', this.onPointerUp);
     window.addEventListener('pointercancel', this.onPointerCancel);
     this.canvas.addEventListener('pointerleave', this.onPointerLeave);
+    window.addEventListener('blur', this.onWindowBlur);
   }
 
   detach() {
@@ -41,6 +43,7 @@ export class InputHandler {
     window.removeEventListener('pointerup', this.onPointerUp);
     window.removeEventListener('pointercancel', this.onPointerCancel);
     this.canvas.removeEventListener('pointerleave', this.onPointerLeave);
+    window.removeEventListener('blur', this.onWindowBlur);
   }
 
   toLogicalCoords(clientX, clientY) {
@@ -213,6 +216,17 @@ export class InputHandler {
     this.game.endNodeDrag(null);
     this.canvas.classList.remove('dragging');
     this.ui.syncHUD(this.game);
+  }
+
+  onWindowBlur() {
+    if (this.activePointerId !== null) {
+      this.releaseActivePointer(this.activePointerId);
+    }
+    if (this.game.dragState) {
+      this.game.endNodeDrag(null);
+      this.canvas.classList.remove('dragging');
+    }
+    this.onPointerLeave();
   }
 
   onKeyDown(e) {
