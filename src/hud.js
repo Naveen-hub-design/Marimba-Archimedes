@@ -622,6 +622,15 @@ export class CanvasRenderer {
       ctx.fillText(slot.label, slot.x, slot.y + 44);
 
       if (slot.hasBasin || basinCount > 0) {
+        if (basinCount > 0) {
+          const rippleR = 28 + ((game.animTime * 18) % 14);
+          const rippleAlpha = Math.max(0, 0.55 - (rippleR - 28) / 26);
+          ctx.strokeStyle = `rgba(66, 232, 255, ${rippleAlpha})`;
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.arc(slot.x, slot.y, rippleR, 0, Math.PI * 2);
+          ctx.stroke();
+        }
         ctx.fillStyle = basinCount > 0 ? 'rgba(66, 232, 255, 0.92)' : 'rgba(13, 27, 54, 0.88)';
         ctx.strokeStyle = '#42e8ff';
         ctx.lineWidth = 1.5;
@@ -816,6 +825,24 @@ export class CanvasRenderer {
       ctx.stroke();
 
       this.drawArchimedesScrew(ctx, cx, cy, node.pump, game.levelData.theme, node.dampened);
+
+      // Target orientation guide chevron for selected misaligned pump
+      if (node.selected && node.pump.targetConduit && node.pump.alignmentIssues.includes('angle')) {
+        const reqRad = (node.pump.targetConduit.requiredAngle * Math.PI) / 180;
+        const gx = cx + Math.cos(reqRad) * 52;
+        const gy = cy + Math.sin(reqRad) * 52;
+        ctx.save();
+        ctx.translate(gx, gy);
+        ctx.rotate(reqRad);
+        ctx.fillStyle = 'rgba(255, 224, 138, 0.9)';
+        ctx.beginPath();
+        ctx.moveTo(8, 0);
+        ctx.lineTo(-5, -6);
+        ctx.lineTo(-5, 6);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
 
       ctx.fillStyle = 'rgba(8, 16, 36, 0.94)';
       ctx.strokeStyle = showCharge ? (isSolar ? '#ffbe3d' : '#9582ff') : '#f3ce83';
