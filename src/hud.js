@@ -532,10 +532,34 @@ export class CanvasRenderer {
         }
       }
 
-      if (isCursor && !isDragging) {
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
-        ctx.lineWidth = 1.5;
-        ctx.strokeRect(slot.x - 36, slot.y - 36, 72, 72);
+      if (isCursor && game.keyboardNavActive && !isDragging) {
+        const r = 38;
+        const b = 10;
+        ctx.strokeStyle = '#ffe08a';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        // Top-left bracket
+        ctx.moveTo(slot.x - r, slot.y - r + b);
+        ctx.lineTo(slot.x - r, slot.y - r);
+        ctx.lineTo(slot.x - r + b, slot.y - r);
+        // Top-right bracket
+        ctx.moveTo(slot.x + r - b, slot.y - r);
+        ctx.lineTo(slot.x + r, slot.y - r);
+        ctx.lineTo(slot.x + r, slot.y - r + b);
+        // Bottom-right bracket
+        ctx.moveTo(slot.x + r, slot.y + r - b);
+        ctx.lineTo(slot.x + r, slot.y + r);
+        ctx.lineTo(slot.x + r - b, slot.y + r);
+        // Bottom-left bracket
+        ctx.moveTo(slot.x - r + b, slot.y + r);
+        ctx.lineTo(slot.x - r, slot.y + r);
+        ctx.lineTo(slot.x - r, slot.y + r - b);
+        ctx.stroke();
+
+        ctx.font = 'bold 9.5px "Segoe UI", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#ffe08a';
+        ctx.fillText('ENTER', slot.x, slot.y + r + 14);
       }
 
       ctx.font = '700 10.5px "Segoe UI", sans-serif';

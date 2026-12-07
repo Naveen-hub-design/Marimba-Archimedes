@@ -43,6 +43,7 @@ export class Game {
     this.hoveredValveId = null;
     this.hoveredTurntableId = null;
     this.cursorSlotId = null;
+    this.keyboardNavActive = false;
 
     this.dragState = null;
 
@@ -439,6 +440,7 @@ export class Game {
 
   beginNodeDrag(nodeId, x, y) {
     if (this.state !== GAME_STATES.PLAYING) return;
+    this.keyboardNavActive = false;
     const node = this.selectNode(nodeId);
     if (!node) return;
     this.dragState = {
@@ -530,8 +532,8 @@ export class Game {
       const dist = Math.hypot(vx, vy);
       if (dist === 0) continue;
       const dot = (vx / dist) * dx + (vy / dist) * dy;
-      if (dot > 0.35) {
-        const score = dist / dot;
+      if (dot > 0.15) {
+        const score = dist / (dot * dot);
         if (score < bestScore) {
           bestScore = score;
           bestSlot = candidate;
@@ -541,6 +543,7 @@ export class Game {
 
     if (bestSlot) {
       this.cursorSlotId = bestSlot.id;
+      this.keyboardNavActive = true;
       return bestSlot.id;
     }
     return null;
