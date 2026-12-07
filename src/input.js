@@ -15,28 +15,32 @@ export class InputHandler {
     this.canvas = canvas;
     this.game = game;
     this.ui = ui;
+    this.activePointerId = null;
 
     this.onKeyDown = this.onKeyDown.bind(this);
-    this.onMouseDown = this.onMouseDown.bind(this);
-    this.onMouseMove = this.onMouseMove.bind(this);
-    this.onMouseUp = this.onMouseUp.bind(this);
-    this.onMouseLeave = this.onMouseLeave.bind(this);
+    this.onPointerDown = this.onPointerDown.bind(this);
+    this.onPointerMove = this.onPointerMove.bind(this);
+    this.onPointerUp = this.onPointerUp.bind(this);
+    this.onPointerCancel = this.onPointerCancel.bind(this);
+    this.onPointerLeave = this.onPointerLeave.bind(this);
   }
 
   attach() {
     window.addEventListener('keydown', this.onKeyDown);
-    this.canvas.addEventListener('mousedown', this.onMouseDown);
-    window.addEventListener('mousemove', this.onMouseMove);
-    window.addEventListener('mouseup', this.onMouseUp);
-    this.canvas.addEventListener('mouseleave', this.onMouseLeave);
+    this.canvas.addEventListener('pointerdown', this.onPointerDown);
+    window.addEventListener('pointermove', this.onPointerMove);
+    window.addEventListener('pointerup', this.onPointerUp);
+    window.addEventListener('pointercancel', this.onPointerCancel);
+    this.canvas.addEventListener('pointerleave', this.onPointerLeave);
   }
 
   detach() {
     window.removeEventListener('keydown', this.onKeyDown);
-    this.canvas.removeEventListener('mousedown', this.onMouseDown);
-    window.removeEventListener('mousemove', this.onMouseMove);
-    window.removeEventListener('mouseup', this.onMouseUp);
-    this.canvas.removeEventListener('mouseleave', this.onMouseLeave);
+    this.canvas.removeEventListener('pointerdown', this.onPointerDown);
+    window.removeEventListener('pointermove', this.onPointerMove);
+    window.removeEventListener('pointerup', this.onPointerUp);
+    window.removeEventListener('pointercancel', this.onPointerCancel);
+    this.canvas.removeEventListener('pointerleave', this.onPointerLeave);
   }
 
   toLogicalCoords(clientX, clientY) {
@@ -87,10 +91,13 @@ export class InputHandler {
     return null;
   }
 
-  onMouseDown(e) {
-    if (e.button !== 0) return;
+  onPointerDown(e) {
+    if (e.isPrimary === false) return;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
     if (this.game.audio) this.game.audio.ensureContext();
     if (this.game.state !== GAME_STATES.PLAYING) return;
+
+    if (e.cancelable) e.preventDefault();
 
     const { x, y } = this.toLogicalCoords(e.clientX, e.clientY);
 
@@ -102,15 +109,21 @@ export class InputHandler {
       return;
     }
 
-    // 2. Hit Node (select & begin drag)
+    // 2. Hit Node (select & begin pointer drag)
     const hitNode = this.findNodeAt(x, y);
     if (hitNode) {
+      this.activePointerId = e.pointerId;
+      try {
+        this.canvas.setPointerCapture?.(e.pointerId);
+      } catch {
+        // Ignore capture errors in synthetic/test environments
+      }
       this.game.beginNodeDrag(hitNode.id, x, y);
       this.ui.syncHUD(this.game);
       return;
     }
 
-    // 3. Hit Connected Slot (click-to-move fallback)
+    // 3. Hit Connected Slot (tap/click-to-move fallback)
     const hitSlot = this.findSlotAt(x, y);
     if (hitSlot && this.game.getSelectedNode()) {
       this.game.moveSelectedToSlot(hitSlot.id);
@@ -118,7 +131,7 @@ export class InputHandler {
       return;
     }
 
-    // 4. Hit Turntable ring (when center slot wasn't clicked as move target)
+    // 4. Hit Turntable ring
     const hitTt = this.findTurntableAt(x, y);
     if (hitTt) {
       this.game.rotateTurntable(hitTt.id);
@@ -126,37 +139,66 @@ export class InputHandler {
     }
   }
 
-  onMouseMove(e) {
+  onPointerMove(e) {
     if (this.game.state !== GAME_STATES.PLAYING) return;
-    const { x, y } = this.toLogicalCoords(e.clientX, e.clientY);
+    if (this.activePointerId !== null && e.pointerId !== this.activePointerId) return;
 
+    const { x, y } = this.toLogicalCoords(e.clientX, e.clientY);
     const hoveredSlot = this.findSlotAt(x, y);
     this.game.hoveredSlotId = hoveredSlot ? hoveredSlot.id : null;
 
     if (this.game.dragState) {
+      if (e.cancelable) e.preventDefault();
       this.game.updateNodeDrag(x, y, hoveredSlot);
       this.canvas.classList.toggle('dragging', this.game.dragState.isDragging);
       return;
     }
 
-    const hoveredNode = this.findNodeAt(x, y);
-    for (const n of this.game.nodes) {
-      n.hovered = hoveredNode ? n.id === hoveredNode.id : false;
+    if (e.pointerType === 'mouse' || !e.pointerType) {
+      const hoveredNode = this.findNodeAt(x, y);
+      for (const n of this.game.nodes) {
+        n.hovered = hoveredNode ? n.id === hoveredNode.id : false;
+      }
+      this.game.hoveredNodeId = hoveredNode ? hoveredNode.id : null;
     }
-    this.game.hoveredNodeId = hoveredNode ? hoveredNode.id : null;
   }
 
-  onMouseLeave() {
+  onPointerLeave() {
+    if (this.game.dragState) return;
     for (const n of this.game.nodes) n.hovered = false;
     this.game.hoveredNodeId = null;
     this.game.hoveredSlotId = null;
   }
 
-  onMouseUp(e) {
+  releaseActivePointer(pointerId) {
+    try {
+      if (this.canvas.hasPointerCapture?.(pointerId)) {
+        this.canvas.releasePointerCapture(pointerId);
+      }
+    } catch {
+      // Ignore release errors
+    }
+    this.activePointerId = null;
+  }
+
+  onPointerUp(e) {
+    if (this.activePointerId !== null && e.pointerId !== this.activePointerId) return;
+    this.releaseActivePointer(e.pointerId);
+
     if (!this.game.dragState) return;
     const { x, y } = this.toLogicalCoords(e.clientX, e.clientY);
     const dropSlot = this.findSlotAt(x, y);
     this.game.endNodeDrag(dropSlot);
+    this.canvas.classList.remove('dragging');
+    this.ui.syncHUD(this.game);
+  }
+
+  onPointerCancel(e) {
+    if (this.activePointerId !== null && e.pointerId !== this.activePointerId) return;
+    this.releaseActivePointer(e.pointerId);
+
+    if (!this.game.dragState) return;
+    this.game.endNodeDrag(null);
     this.canvas.classList.remove('dragging');
     this.ui.syncHUD(this.game);
   }
