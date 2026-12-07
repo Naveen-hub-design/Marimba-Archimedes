@@ -74,12 +74,12 @@
       <div id="canvas-frame">
         <canvas id="game-canvas" width="1200" height="600"></canvas>
 
-        <div id="tutorial-banner" class="floating-pill tutorial-pill hidden">
+        <div id="tutorial-banner" class="floating-pill tutorial-pill hidden" aria-live="polite">
           <span id="tutorial-step-tag" class="step-badge">STEP 1</span>
           <span id="tutorial-text">Select the first screw-pump to begin.</span>
         </div>
 
-        <div id="alert-banner" class="floating-pill alert-pill hidden">
+        <div id="alert-banner" class="floating-pill alert-pill hidden" role="alert" aria-live="assertive">
           <span class="alert-icon">⚠</span>
           <span id="alert-text">Alert message</span>
         </div>
@@ -160,7 +160,7 @@
     </footer>
 
     <!-- OVERLAY SCREENS -->
-    <div id="screen-overlay" class="screen-overlay">
+    <div id="screen-overlay" class="screen-overlay" role="dialog" aria-modal="true" aria-label="Game Menu">
       <!-- MAIN MENU -->
       <section id="screen-main-menu" class="modal-panel menu-panel">
         <div class="crest">⚙ ♪ 💧</div>

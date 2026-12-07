@@ -226,8 +226,14 @@ export class UIController {
     this.el.screenGameOver.classList.toggle('hidden', state !== GAME_STATES.GAME_OVER);
     this.el.screenCampaignComplete.classList.toggle('hidden', state !== GAME_STATES.CAMPAIGN_COMPLETED);
 
-    if (state === GAME_STATES.LEVEL_SELECT) {
+    if (state === GAME_STATES.MAIN_MENU) {
+      const unlocked = this.game.progression.unlockedLevel || 1;
+      this.el.btnMenuPlay.textContent = unlocked > 1 ? `▶ CONTINUE LEVEL ${unlocked}` : '▶ PLAY CAMPAIGN';
+      this.el.btnMenuPlay.focus?.();
+    } else if (state === GAME_STATES.LEVEL_SELECT) {
       this.syncLevelSelect();
+    } else if (state === GAME_STATES.PAUSED) {
+      this.el.btnResume.focus?.();
     } else if (state === GAME_STATES.LEVEL_COMPLETED) {
       const nextId = this.game.currentLevelId + 1;
       this.el.completeHeading.textContent = `LEVEL ${this.game.currentLevelId} COMPLETE!`;
@@ -241,8 +247,10 @@ export class UIController {
         <div><strong>Water Delivered:</strong> ${this.game.waterNetwork.deliveredParcels} / ${this.game.waterNetwork.targetParcels}</div>
         <div><strong>Stability:</strong> ${Math.round(this.game.stability)}% · <strong>Time:</strong> ${this.game.elapsedTime.toFixed(1)}s</div>
       `;
+      this.el.btnNextLevel.focus?.();
     } else if (state === GAME_STATES.GAME_OVER) {
       this.el.gameoverReason.textContent = this.game.gameOverReason;
+      this.el.btnGameoverRestart.focus?.();
     } else if (state === GAME_STATES.CAMPAIGN_COMPLETED) {
       this.el.campaignStats.innerHTML = `
         <div><strong>Final Level Score:</strong> ${this.game.lastRunScore}</div>
@@ -250,6 +258,7 @@ export class UIController {
         <div><strong>Final Stability:</strong> ${Math.round(this.game.stability)}% · <strong>Time:</strong> ${this.game.elapsedTime.toFixed(1)}s</div>
       `;
       this.renderCampaignSummary();
+      this.el.btnCampaignReplay.focus?.();
     }
 
     if (active) {
