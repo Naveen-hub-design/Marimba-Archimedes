@@ -360,6 +360,23 @@ export class Game {
     return nextState;
   }
 
+  stopAllPumps() {
+    if (this.state !== GAME_STATES.PLAYING) return 0;
+    let stopped = 0;
+    for (const node of this.nodes) {
+      if (node.pump.isActive) {
+        node.pump.setActive(false);
+        stopped += 1;
+      }
+      this.waterNetwork.evaluateNodeAlignment(node, node.dampened);
+    }
+    if (stopped > 0) {
+      if (this.audio) this.audio.playPumpToggle(false);
+      this.showAlert(`Paused ${stopped} active pump${stopped > 1 ? 's' : ''}.`, 1.8);
+    }
+    return stopped;
+  }
+
   toggleValve(valveId = null) {
     if (this.state !== GAME_STATES.PLAYING || !this.waterNetwork) return false;
     const valves = this.waterNetwork.valves;

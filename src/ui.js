@@ -32,6 +32,7 @@ export class UIController {
 
       btnMute: q('btn-mute'),
       sliderVolume: q('slider-volume'),
+      btnStopAll: q('btn-stop-all'),
       btnRestart: q('btn-restart'),
       btnPause: q('btn-pause'),
 
@@ -134,6 +135,10 @@ export class UIController {
       this.syncAudioControls(g);
     });
 
+    this.el.btnStopAll.addEventListener('click', () => {
+      g.stopAllPumps();
+      this.syncHUD(g);
+    });
     this.el.btnRestart.addEventListener('click', () => g.restartLevel());
     this.el.btnPause.addEventListener('click', () => g.togglePause());
 

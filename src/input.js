@@ -224,7 +224,11 @@ export class InputHandler {
     const key = e.key.toLowerCase();
 
     if (e.key === 'Escape') {
-      this.game.togglePause();
+      if (this.game.state === GAME_STATES.LEVEL_SELECT) {
+        this.game.openMainMenu();
+      } else {
+        this.game.togglePause();
+      }
       return;
     }
 
@@ -265,7 +269,11 @@ export class InputHandler {
     } else if (key === 'e') {
       this.game.rotateSelected(1);
     } else if (e.code === 'Space' || e.key === ' ') {
-      this.game.toggleSelectedPump();
+      if (e.shiftKey) {
+        this.game.stopAllPumps();
+      } else {
+        this.game.toggleSelectedPump();
+      }
     } else if (key === 'z') {
       this.game.cycleSelectedPitch(-1);
     } else if (key === 'x') {
