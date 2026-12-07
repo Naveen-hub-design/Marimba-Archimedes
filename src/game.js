@@ -385,7 +385,7 @@ export class Game {
     if (!valve) return false;
 
     const open = valve.toggle();
-    if (this.audio) this.audio.playPumpToggle(open);
+    if (this.audio) this.audio.playValveTurn(open);
     this.particles.emitGlyph(valve.x, valve.y - 26, open ? 'VALVE OPEN' : 'VALVE CLOSED', open ? '#38e59d' : '#ffbe3d');
     for (const n of this.nodes) {
       this.waterNetwork.evaluateNodeAlignment(n, n.dampened);
@@ -406,7 +406,7 @@ export class Game {
       return res;
     }
 
-    if (this.audio) this.audio.playRotate();
+    if (this.audio) this.audio.playTurntableShift();
     this.particles.emitGlyph(tt.x, tt.y - 46, res.orientation.label, '#42e8ff');
     return res;
   }
@@ -632,7 +632,13 @@ export class Game {
     }
     this.saveProgression();
 
-    if (this.audio) this.audio.playLevelComplete();
+    if (this.audio) {
+      if (lvlId >= LEVELS.length) {
+        this.audio.playGrandVictoryFanfare();
+      } else {
+        this.audio.playLevelComplete();
+      }
+    }
 
     if (lvlId >= LEVELS.length) {
       this.setState(GAME_STATES.CAMPAIGN_COMPLETED);
@@ -793,7 +799,7 @@ export class Game {
         this.particles.emitWaterSplash(ev.x, ev.y, '#42e8ff');
         this.pumpEnergy = Math.min(100, this.pumpEnergy + (ev.energyDelta || 8));
       } else if (ev.type === 'gate_opened') {
-        if (this.audio) this.audio.playParcelDelivered();
+        if (this.audio) this.audio.playPressureGateOpen();
         this.particles.emitBurst(ev.x, ev.y, { count: 20, color: '#38e59d', speed: 120, life: 0.7 });
         this.particles.emitGlyph(ev.x, ev.y - 22, 'GATE OPEN!', '#38e59d');
         this.showAlert(`${ev.gate.name} pressurized and opened!`, 2.6);

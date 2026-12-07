@@ -287,6 +287,80 @@ export class AudioEngine {
     }, 460);
   }
 
+  playValveTurn(open) {
+    const ctx = this.ensureContext();
+    if (!ctx || this.muted) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(open ? 240 : 380, now);
+    osc.frequency.exponentialRampToValueAtTime(open ? 460 : 190, now + 0.16);
+    g.gain.setValueAtTime(0.22, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+    osc.connect(g).connect(this.masterGain);
+    osc.start(now);
+    osc.stop(now + 0.19);
+  }
+
+  playTurntableShift() {
+    const ctx = this.ensureContext();
+    if (!ctx || this.muted) return;
+    const now = ctx.currentTime;
+    [130, 195].forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(freq, now + i * 0.05);
+      osc.frequency.exponentialRampToValueAtTime(freq * 1.25, now + i * 0.05 + 0.12);
+      g.gain.setValueAtTime(0.11, now + i * 0.05);
+      g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.05 + 0.14);
+      osc.connect(g).connect(this.masterGain);
+      osc.start(now + i * 0.05);
+      osc.stop(now + i * 0.05 + 0.15);
+    });
+  }
+
+  playPressureGateOpen() {
+    const ctx = this.ensureContext();
+    if (!ctx || this.muted) return;
+    const now = ctx.currentTime;
+    [293.66, 440, 587.33].forEach((freq, idx) => {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, now + idx * 0.06);
+      g.gain.setValueAtTime(0.22, now + idx * 0.06);
+      g.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.06 + 0.42);
+      osc.connect(g).connect(this.masterGain);
+      osc.start(now + idx * 0.06);
+      osc.stop(now + idx * 0.06 + 0.45);
+    });
+  }
+
+  playGrandVictoryFanfare() {
+    const sequence = ['C', 'E', 'G', 'B', 'G', 'B'];
+    sequence.forEach((p, idx) => {
+      setTimeout(() => this.playMarimbaNote(p, 0.34, 0.85), idx * 120);
+    });
+    setTimeout(() => {
+      const ctx = this.ensureContext();
+      if (!ctx || this.muted) return;
+      const now = ctx.currentTime;
+      [523.25, 659.25, 783.99, 1046.5].forEach((freq) => {
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now);
+        g.gain.setValueAtTime(0.16, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 1.4);
+        osc.connect(g).connect(this.masterGain);
+        osc.start(now);
+        osc.stop(now + 1.45);
+      });
+    }, 760);
+  }
+
   playGameOver() {
     const ctx = this.ensureContext();
     if (!ctx || this.muted) return;
