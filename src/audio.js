@@ -1,7 +1,10 @@
 import { PITCH_FREQUENCIES } from './nodes.js';
 
+const AUDIO_STORAGE_KEY = 'marimba_archimedes_audio_v1';
+
 export class AudioEngine {
-  constructor() {
+  constructor(storage = null) {
+    this.storage = storage || (typeof localStorage !== 'undefined' ? localStorage : null);
     this.ctx = null;
     this.masterGain = null;
     this.muted = false;
@@ -9,6 +12,34 @@ export class AudioEngine {
     this.ambienceTimer = null;
     this.ambiencePlaying = false;
     this.ambienceStep = 0;
+    this.loadPreferences();
+  }
+
+  loadPreferences() {
+    if (!this.storage) return;
+    try {
+      const raw = this.storage.getItem(AUDIO_STORAGE_KEY);
+      if (!raw) return;
+      const parsed = JSON.parse(raw);
+      if (typeof parsed.muted === 'boolean') this.muted = parsed.muted;
+      if (typeof parsed.volume === 'number' && !Number.isNaN(parsed.volume)) {
+        this.volume = Math.max(0, Math.min(1, parsed.volume));
+      }
+    } catch {
+      // Ignore malformed audio prefs
+    }
+  }
+
+  savePreferences() {
+    if (!this.storage) return;
+    try {
+      this.storage.setItem(
+        AUDIO_STORAGE_KEY,
+        JSON.stringify({ muted: this.muted, volume: this.volume })
+      );
+    } catch {
+      // Ignore storage quota errors
+    }
   }
 
   ensureContext() {
@@ -31,6 +62,7 @@ export class AudioEngine {
 
   setMuted(muted) {
     this.muted = Boolean(muted);
+    this.savePreferences();
     if (this.masterGain && this.ctx) {
       this.masterGain.gain.setTargetAtTime(this.muted ? 0 : this.volume, this.ctx.currentTime, 0.02);
     }
@@ -43,6 +75,7 @@ export class AudioEngine {
 
   setVolume(vol) {
     this.volume = Math.max(0, Math.min(1, vol));
+    this.savePreferences();
     if (this.masterGain && this.ctx && !this.muted) {
       this.masterGain.gain.setTargetAtTime(this.volume, this.ctx.currentTime, 0.02);
     }
