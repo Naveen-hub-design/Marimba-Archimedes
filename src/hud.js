@@ -735,6 +735,14 @@ export class CanvasRenderer {
       ctx.fill();
       ctx.stroke();
 
+      // Radial beat countdown arc around emitter
+      const ratio = ds.getDampenerCountdownRatio(d);
+      ctx.strokeStyle = isActive ? '#ff8ca0' : isWarn ? '#ffbe3d' : '#42e8ff';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(d.x, d.y, 25.5, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * ratio);
+      ctx.stroke();
+
       ctx.font = 'bold 10px "Segoe UI", sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';

@@ -88,6 +88,23 @@ export class DampenerSystem {
     return false;
   }
 
+  getDampenerCountdownRatio(dampener) {
+    if (!dampener || !dampener.activeBeats || dampener.activeBeats.length === 0) return 0;
+    if (dampener.state === 'active') {
+      return Math.max(0, 1 - this.beatProgress);
+    }
+    const exactBeat = this.elapsed / this.beatDuration;
+    let minBeatsAway = this.beatCount;
+    for (const targetBeat of dampener.activeBeats) {
+      let diff = targetBeat - exactBeat;
+      if (diff <= 0) diff += this.beatCount;
+      if (diff < minBeatsAway) minBeatsAway = diff;
+    }
+    // 0 -> just finished, 1 -> about to fire
+    const maxWait = this.beatCount - 1;
+    return Math.max(0, Math.min(1, 1 - minBeatsAway / maxWait));
+  }
+
   getGlobalStatus() {
     if (!this.hasDampeners()) return 'NONE';
     if (this.dampeners.some((d) => d.state === 'active')) return 'ACTIVE';
