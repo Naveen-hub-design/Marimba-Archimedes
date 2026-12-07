@@ -26,6 +26,7 @@ export class UIController {
       hudEnergyText: q('hud-energy-text'),
       hudStabilityFill: q('hud-stability-fill'),
       hudStabilityText: q('hud-stability-text'),
+      hudTimer: q('hud-timer'),
       hudDampenerStrip: q('hud-dampener-strip'),
       hudDampenerState: q('hud-dampener-state'),
       beatDots: Array.from(document.querySelectorAll('.beat-dot')),
@@ -349,6 +350,13 @@ export class UIController {
     this.el.hudStabilityFill.style.width = `${stab}%`;
     this.el.hudStabilityFill.className = `meter-fill stability-fill${stab <= 30 ? ' critical' : stab <= 60 ? ' warn' : ''}`;
     this.el.hudStabilityText.textContent = `${stab}%`;
+
+    if (this.el.hudTimer) {
+      const totalSec = Math.floor(game.elapsedTime);
+      const mins = String(Math.floor(totalSec / 60)).padStart(2, '0');
+      const secs = String(totalSec % 60).padStart(2, '0');
+      this.el.hudTimer.textContent = `${mins}:${secs}`;
+    }
 
     const hasDamp = game.dampenerSystem && game.dampenerSystem.hasDampeners();
     this.el.hudDampenerStrip.classList.toggle('hidden', !hasDamp);
