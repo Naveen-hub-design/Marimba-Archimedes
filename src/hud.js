@@ -419,6 +419,31 @@ export class CanvasRenderer {
         ctx.stroke();
         ctx.restore();
       }
+
+      if (level.showTuningInDock && rail.slots.length >= 2) {
+        const occupants = game.nodes.filter((n) => rail.slots.includes(n.slotId));
+        if (occupants.length >= 2) {
+          const sa = slotMap.get(rail.slots[0]);
+          const sb = slotMap.get(rail.slots[rail.slots.length - 1]);
+          if (sa && sb) {
+            const mx = (sa.x + sb.x) / 2;
+            const my = (sa.y + sb.y) / 2;
+            ctx.save();
+            ctx.fillStyle = isConflict ? 'rgba(130, 18, 40, 0.92)' : 'rgba(10, 20, 44, 0.9)';
+            ctx.strokeStyle = isConflict ? '#ff4f6e' : '#f3ce83';
+            ctx.lineWidth = 1.4;
+            this.roundRect(ctx, mx - 24, my - 10, 48, 20, 10);
+            ctx.fill();
+            ctx.stroke();
+            ctx.font = 'bold 10.5px "Segoe UI", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillStyle = isConflict ? '#ffb3c2' : '#ffe08a';
+            ctx.fillText(occupants.map((o) => o.charge).join(' | '), mx, my);
+            ctx.restore();
+          }
+        }
+      }
     }
   }
 
