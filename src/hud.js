@@ -343,17 +343,29 @@ export class CanvasRenderer {
 
       // Moving carriage
       const dock = plat.getDockedBridge();
+      const info = plat.getDockStateInfo();
+      const departingSoon = info.docked && info.remaining <= 0.65;
       ctx.fillStyle = dock ? 'rgba(28, 72, 92, 0.92)' : 'rgba(40, 36, 68, 0.92)';
-      ctx.strokeStyle = dock ? '#38e59d' : '#ffbe3d';
+      ctx.strokeStyle = departingSoon ? '#ffbe3d' : dock ? '#38e59d' : '#9582ff';
       ctx.lineWidth = 2.5;
       this.roundRect(ctx, plat.x - 38, plat.y - 38, 76, 76, 14);
       ctx.fill();
       ctx.stroke();
 
+      // Dock hold progress bar above carriage
+      ctx.fillStyle = 'rgba(7, 16, 34, 0.85)';
+      ctx.fillRect(plat.x - 26, plat.y - 48, 52, 5);
+      ctx.fillStyle = departingSoon ? '#ffbe3d' : dock ? '#38e59d' : '#42e8ff';
+      ctx.fillRect(plat.x - 26, plat.y - 48, 52 * Math.max(0, Math.min(1, info.ratio)), 5);
+
       ctx.font = 'bold 10px "Segoe UI", sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillStyle = dock ? '#6ef3ba' : '#ffe08a';
-      ctx.fillText(dock ? `DOCKED ${dock.side}` : 'MOVING...', plat.x, plat.y - 44);
+      ctx.fillStyle = departingSoon ? '#ffbe3d' : dock ? '#6ef3ba' : '#c6bbf7';
+      ctx.fillText(
+        dock ? `DOCK ${dock.side} · ${info.remaining.toFixed(1)}s` : `TRANSIT ${info.direction}`,
+        plat.x,
+        plat.y - 54
+      );
       ctx.restore();
     }
   }

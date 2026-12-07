@@ -61,6 +61,23 @@ export class MovingPlatform {
     if (this.t >= 0.95) return { side: 'B', connectSlotId: this.dockB.connectSlotId };
     return null;
   }
+
+  getDockStateInfo() {
+    const p = this.pauseDuration;
+    const m = this.travelDuration;
+    if (this.elapsed < p) {
+      const remaining = p - this.elapsed;
+      return { docked: true, side: 'A', ratio: remaining / p, remaining };
+    }
+    if (this.elapsed < p + m) {
+      return { docked: false, direction: 'A→B', ratio: (this.elapsed - p) / m, remaining: 0 };
+    }
+    if (this.elapsed < 2 * p + m) {
+      const remaining = 2 * p + m - this.elapsed;
+      return { docked: true, side: 'B', ratio: remaining / p, remaining };
+    }
+    return { docked: false, direction: 'B→A', ratio: (this.elapsed - (2 * p + m)) / m, remaining: 0 };
+  }
 }
 
 export class RailTurntable {
