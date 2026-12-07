@@ -1,3 +1,5 @@
+const MAX_PARTICLES = 220;
+
 export class ParticleSystem {
   constructor() {
     this.particles = [];
@@ -5,14 +7,21 @@ export class ParticleSystem {
   }
 
   clear() {
-    this.particles = [];
+    this.particles.length = 0;
+  }
+
+  pushParticle(particle) {
+    if (this.particles.length >= MAX_PARTICLES) {
+      this.particles.shift();
+    }
+    this.particles.push(particle);
   }
 
   emitBurst(x, y, { count = 12, color = '#39d2ff', speed = 90, life = 0.65, size = 3.5, gravity = 120 } = {}) {
     for (let i = 0; i < count; i++) {
       const ang = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
       const spd = speed * (0.45 + Math.random() * 0.75);
-      this.particles.push({
+      this.pushParticle({
         kind: 'dot',
         x,
         y,
@@ -28,7 +37,7 @@ export class ParticleSystem {
   }
 
   emitGlyph(x, y, text, color = '#ffd875') {
-    this.particles.push({
+    this.pushParticle({
       kind: 'glyph',
       x,
       y: y - 16,
@@ -65,10 +74,10 @@ export class ParticleSystem {
   }
 
   emitAmbientMote(width, height, color = 'rgba(255, 224, 150, 0.45)') {
-    this.particles.push({
+    this.pushParticle({
       kind: 'dot',
       x: Math.random() * width,
-      y: height - 20 - Math.random() * 120,
+      y: height - 20 - Math.random() * 140,
       vx: (Math.random() - 0.5) * 14,
       vy: -14 - Math.random() * 18,
       life: 3.2,
@@ -79,7 +88,7 @@ export class ParticleSystem {
     });
   }
 
-  update(dt, canvasWidth = 940, canvasHeight = 640) {
+  update(dt, canvasWidth = 1200, canvasHeight = 600) {
     this.ambientTimer += dt;
     if (this.ambientTimer >= 0.28) {
       this.ambientTimer = 0;
@@ -88,37 +97,46 @@ export class ParticleSystem {
       }
     }
 
-    const alive = [];
-    for (const p of this.particles) {
+    let writeIdx = 0;
+    for (let i = 0; i < this.particles.length; i++) {
+      const p = this.particles[i];
       p.life -= dt;
       if (p.life <= 0) continue;
       p.vy += (p.gravity || 0) * dt;
       p.x += p.vx * dt;
       p.y += p.vy * dt;
-      alive.push(p);
+      this.particles[writeIdx++] = p;
     }
-    this.particles = alive;
+    this.particles.length = writeIdx;
   }
 
   render(ctx) {
-    for (const p of this.particles) {
-      const alpha = Math.max(0, Math.min(1, p.life / p.maxLife));
+    if (this.particles.length === 0) return;
+
+    ctx.save();
+    for (let i = 0; i < this.particles.length; i++) {
+      const p = this.particles[i];
+      if (p.kind !== 'dot') continue;
+      ctx.globalAlpha = Math.max(0, Math.min(1, p.life / p.maxLife));
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+
+    for (let i = 0; i < this.particles.length; i++) {
+      const p = this.particles[i];
+      if (p.kind !== 'glyph') continue;
       ctx.save();
-      ctx.globalAlpha = alpha;
-      if (p.kind === 'glyph') {
-        ctx.font = `bold ${p.size}px "Segoe UI", sans-serif`;
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillStyle = p.color;
-        ctx.shadowColor = p.color;
-        ctx.shadowBlur = 8;
-        ctx.fillText(p.text, p.x, p.y);
-      } else {
-        ctx.fillStyle = p.color;
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
-        ctx.fill();
-      }
+      ctx.globalAlpha = Math.max(0, Math.min(1, p.life / p.maxLife));
+      ctx.font = `bold ${p.size}px "Segoe UI", sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = p.color;
+      ctx.shadowColor = p.color;
+      ctx.shadowBlur = 8;
+      ctx.fillText(p.text, p.x, p.y);
       ctx.restore();
     }
   }
