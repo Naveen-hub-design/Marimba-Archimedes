@@ -40,6 +40,8 @@ export class Game {
     this.selectedNodeId = null;
     this.hoveredNodeId = null;
     this.hoveredSlotId = null;
+    this.hoveredValveId = null;
+    this.hoveredTurntableId = null;
     this.cursorSlotId = null;
 
     this.dragState = null;

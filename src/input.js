@@ -160,6 +160,15 @@ export class InputHandler {
         n.hovered = hoveredNode ? n.id === hoveredNode.id : false;
       }
       this.game.hoveredNodeId = hoveredNode ? hoveredNode.id : null;
+
+      const hoveredValve = this.findValveAt(x, y);
+      this.game.hoveredValveId = hoveredValve ? hoveredValve.id : null;
+
+      const hoveredTt = !hoveredNode && !hoveredSlot ? this.findTurntableAt(x, y) : null;
+      this.game.hoveredTurntableId = hoveredTt ? hoveredTt.id : null;
+
+      const isInteractiveDevice = Boolean(hoveredValve || hoveredTt || (hoveredSlot && this.game.getSelectedNode()));
+      this.canvas.style.cursor = hoveredNode ? 'grab' : isInteractiveDevice ? 'pointer' : 'default';
     }
   }
 
@@ -168,6 +177,9 @@ export class InputHandler {
     for (const n of this.game.nodes) n.hovered = false;
     this.game.hoveredNodeId = null;
     this.game.hoveredSlotId = null;
+    this.game.hoveredValveId = null;
+    this.game.hoveredTurntableId = null;
+    this.canvas.style.cursor = 'default';
   }
 
   releaseActivePointer(pointerId) {

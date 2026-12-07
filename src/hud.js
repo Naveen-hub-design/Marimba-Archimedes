@@ -248,11 +248,20 @@ export class CanvasRenderer {
 
   renderTurntables(ctx, game) {
     for (const tt of game.turntables) {
+      const isHovered = game.hoveredTurntableId === tt.id;
       ctx.save();
       ctx.translate(tt.x, tt.y);
 
-      ctx.fillStyle = 'rgba(20, 32, 64, 0.85)';
-      ctx.strokeStyle = '#f3ce83';
+      if (isHovered) {
+        ctx.strokeStyle = 'rgba(66, 232, 255, 0.75)';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(0, 0, tt.radius + 7, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      ctx.fillStyle = isHovered ? 'rgba(28, 48, 92, 0.92)' : 'rgba(20, 32, 64, 0.85)';
+      ctx.strokeStyle = isHovered ? '#42e8ff' : '#f3ce83';
       ctx.lineWidth = 2.5;
       ctx.beginPath();
       ctx.arc(0, 0, tt.radius, 0, Math.PI * 2);
@@ -553,8 +562,17 @@ export class CanvasRenderer {
 
     // Water Valves
     for (const v of game.waterNetwork.valves) {
+      const isHovered = game.hoveredValveId === v.id;
       ctx.save();
       ctx.translate(v.x, v.y);
+
+      if (isHovered) {
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.75)';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(0, 0, 26, 0, Math.PI * 2);
+        ctx.stroke();
+      }
 
       ctx.fillStyle = v.isOpen ? 'rgba(20, 72, 54, 0.95)' : 'rgba(92, 24, 38, 0.95)';
       ctx.strokeStyle = v.isOpen ? '#38e59d' : '#ff4f6e';
