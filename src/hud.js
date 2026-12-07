@@ -7,6 +7,56 @@ export class CanvasRenderer {
   constructor(canvas) {
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d');
+    this.backdropCache = new Map();
+  }
+
+  getStaticBackdrop(level) {
+    if (this.backdropCache.has(level.id)) {
+      return this.backdropCache.get(level.id);
+    }
+    if (typeof document === 'undefined') return null;
+
+    const offscreen = document.createElement('canvas');
+    offscreen.width = LOGICAL_WIDTH;
+    offscreen.height = LOGICAL_HEIGHT;
+    const octx = offscreen.getContext('2d');
+    this.drawStaticBackdrop(octx, level);
+    this.backdropCache.set(level.id, offscreen);
+    return offscreen;
+  }
+
+  drawStaticBackdrop(ctx, level) {
+    const theme = level.theme;
+    const sky = ctx.createLinearGradient(0, 0, 0, LOGICAL_HEIGHT);
+    sky.addColorStop(0, theme.skyTop);
+    sky.addColorStop(1, theme.skyBottom);
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
+
+    const glow = ctx.createRadialGradient(600, 290, 50, 600, 290, 560);
+    glow.addColorStop(0, level.id === 2 ? 'rgba(66, 245, 230, 0.12)' : 'rgba(66, 232, 255, 0.11)');
+    glow.addColorStop(0.6, 'rgba(243, 206, 131, 0.05)');
+    glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
+
+    ctx.save();
+    for (let i = 0; i < 6; i++) {
+      ctx.strokeStyle = `rgba(200, 218, 248, ${0.05 + i * 0.015})`;
+      ctx.lineWidth = 14 - i * 1.4;
+      ctx.beginPath();
+      ctx.ellipse(600, 635, 250 + i * 125, 84 + i * 44, 0, Math.PI * 1.04, Math.PI * 1.96);
+      ctx.stroke();
+    }
+
+    this.drawColumn(ctx, 26, 70, 490, theme);
+    this.drawColumn(ctx, LOGICAL_WIDTH - 58, 70, 490, theme);
+
+    ctx.fillStyle = theme.stoneShadow;
+    ctx.fillRect(0, 560, LOGICAL_WIDTH, 40);
+    ctx.fillStyle = theme.bronzeDark;
+    ctx.fillRect(0, 558, LOGICAL_WIDTH, 3);
+    ctx.restore();
   }
 
   render(game) {
@@ -61,12 +111,12 @@ export class CanvasRenderer {
   }
 
   renderAmphitheaterBackdrop(ctx, level, t) {
-    const theme = level.theme;
-    const sky = ctx.createLinearGradient(0, 0, 0, LOGICAL_HEIGHT);
-    sky.addColorStop(0, theme.skyTop);
-    sky.addColorStop(1, theme.skyBottom);
-    ctx.fillStyle = sky;
-    ctx.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
+    const cached = this.getStaticBackdrop(level);
+    if (cached) {
+      ctx.drawImage(cached, 0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
+    } else {
+      this.drawStaticBackdrop(ctx, level);
+    }
 
     // Celestial starfield for Level 5
     if (level.isCelestialFinale) {
@@ -77,7 +127,7 @@ export class CanvasRenderer {
         const tw = 0.35 + 0.65 * Math.abs(Math.sin(t * 1.4 + i));
         ctx.fillStyle = `rgba(255, 240, 173, ${tw * 0.7})`;
         ctx.beginPath();
-        ctx.arc(sx, sy, (i % 3 === 0 ? 2 : 1.2), 0, Math.PI * 2);
+        ctx.arc(sx, sy, i % 3 === 0 ? 2 : 1.2, 0, Math.PI * 2);
         ctx.fill();
       }
       ctx.restore();
@@ -92,25 +142,7 @@ export class CanvasRenderer {
       }
     }
 
-    const glow = ctx.createRadialGradient(600, 290, 50, 600, 290, 560);
-    glow.addColorStop(0, level.id === 2 ? 'rgba(66, 245, 230, 0.12)' : 'rgba(66, 232, 255, 0.11)');
-    glow.addColorStop(0.6, 'rgba(243, 206, 131, 0.05)');
-    glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
-    ctx.fillStyle = glow;
-    ctx.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
-
     ctx.save();
-    for (let i = 0; i < 6; i++) {
-      ctx.strokeStyle = `rgba(200, 218, 248, ${0.05 + i * 0.015})`;
-      ctx.lineWidth = 14 - i * 1.4;
-      ctx.beginPath();
-      ctx.ellipse(600, 635, 250 + i * 125, 84 + i * 44, 0, Math.PI * 1.04, Math.PI * 1.96);
-      ctx.stroke();
-    }
-
-    this.drawColumn(ctx, 26, 70, 490, theme);
-    this.drawColumn(ctx, LOGICAL_WIDTH - 58, 70, 490, theme);
-
     const pulse = 0.88 + Math.sin(t * 6) * 0.12;
     [42, LOGICAL_WIDTH - 42].forEach((bx) => {
       const fg = ctx.createRadialGradient(bx, 62, 2, bx, 62, 46 * pulse);
@@ -132,11 +164,6 @@ export class CanvasRenderer {
       ctx.fillStyle = 'rgba(243, 206, 131, 0.14)';
       ctx.fillText(runes[i], rx, ry);
     }
-
-    ctx.fillStyle = theme.stoneShadow;
-    ctx.fillRect(0, 560, LOGICAL_WIDTH, 40);
-    ctx.fillStyle = theme.bronzeDark;
-    ctx.fillRect(0, 558, LOGICAL_WIDTH, 3);
     ctx.restore();
   }
 
