@@ -7,7 +7,21 @@ export class CanvasRenderer {
   constructor(canvas) {
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d');
+    this.dpr = 1;
     this.backdropCache = new Map();
+    this.resizeForDPR();
+  }
+
+  resizeForDPR() {
+    const rawDpr = typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1;
+    const dpr = Math.max(1, Math.min(2, rawDpr));
+    if (this.dpr !== dpr || this.canvas.width !== Math.round(LOGICAL_WIDTH * dpr)) {
+      this.dpr = dpr;
+      this.canvas.width = Math.round(LOGICAL_WIDTH * dpr);
+      this.canvas.height = Math.round(LOGICAL_HEIGHT * dpr);
+      this.backdropCache.clear();
+    }
+    this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
 
   getStaticBackdrop(level) {
@@ -17,9 +31,10 @@ export class CanvasRenderer {
     if (typeof document === 'undefined') return null;
 
     const offscreen = document.createElement('canvas');
-    offscreen.width = LOGICAL_WIDTH;
-    offscreen.height = LOGICAL_HEIGHT;
+    offscreen.width = Math.round(LOGICAL_WIDTH * this.dpr);
+    offscreen.height = Math.round(LOGICAL_HEIGHT * this.dpr);
     const octx = offscreen.getContext('2d');
+    octx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     this.drawStaticBackdrop(octx, level);
     this.backdropCache.set(level.id, offscreen);
     return offscreen;

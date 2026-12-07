@@ -17,6 +17,7 @@ function bootstrap() {
   };
 
   input.attach();
+  window.addEventListener('resize', () => renderer.resizeForDPR());
 
   let lastTime = performance.now();
   let hudSyncTimer = 0;
