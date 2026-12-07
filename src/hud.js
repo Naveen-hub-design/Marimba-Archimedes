@@ -322,7 +322,10 @@ export class CanvasRenderer {
     const activeRails = getActiveRails(level, game.getDynamicState());
 
     for (const rail of activeRails) {
-      const isConflict = game.conflictFlashRailId === rail.id && game.conflictFlashTimer > 0;
+      const dragConflictRail =
+        game.dragState?.isDragging && game.dragState?.hoverCheck?.railId === rail.id;
+      const isConflict =
+        dragConflictRail || (game.conflictFlashRailId === rail.id && game.conflictFlashTimer > 0);
       const draggedNode = game.dragState
         ? game.nodes.find((n) => n.id === game.dragState.nodeId)
         : null;
@@ -772,6 +775,38 @@ export class CanvasRenderer {
   renderDragOverlay(ctx, game) {
     if (!game.dragState || !game.dragState.isDragging) return;
     const ds = game.dragState;
+    const draggedNode = game.nodes.find((n) => n.id === ds.nodeId);
+
+    // Draw elastic tether from node's current station to dragged position
+    if (draggedNode) {
+      ctx.save();
+      ctx.strokeStyle = ds.hoverCheck
+        ? ds.hoverCheck.valid
+          ? 'rgba(56, 229, 157, 0.78)'
+          : 'rgba(255, 79, 110, 0.85)'
+        : 'rgba(243, 206, 131, 0.5)';
+      ctx.lineWidth = 2.5;
+      ctx.setLineDash([6, 5]);
+      ctx.beginPath();
+      ctx.moveTo(draggedNode.x, draggedNode.y);
+      ctx.lineTo(ds.x, ds.y);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+    }
+
+    // Highlight conflicting node on canvas before dropping
+    if (ds.hoverCheck && ds.hoverCheck.conflictingNode) {
+      const cn = ds.hoverCheck.conflictingNode;
+      ctx.save();
+      ctx.strokeStyle = '#ff4f6e';
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.arc(cn.x, cn.y, 48 + Math.sin(game.animTime * 10) * 3, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
     if (ds.hoverCheck && !ds.hoverCheck.valid) {
       ctx.save();
       ctx.fillStyle = 'rgba(130, 18, 40, 0.94)';
